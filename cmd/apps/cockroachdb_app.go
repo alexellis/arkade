@@ -42,7 +42,7 @@ func MakeInstallCockroachdb() *cobra.Command {
 		namespace, _ := command.Flags().GetString("namespace")
 		persistence, _ := command.Flags().GetBool("persistence")
 		singleNode, _ := command.Flags().GetBool("single-node")
-		enableTls, _ := command.Flags().GetBool("enable-tls")
+		enableTls, _ := command.Flags().GetBool("tls")
 		replicas, _ := command.Flags().GetInt64("replicas")
 
 		arch := k8s.GetNodeArchitecture()
@@ -59,7 +59,7 @@ func MakeInstallCockroachdb() *cobra.Command {
 		if singleNode {
 			overrides["conf.single-node"] = "true"
 		}
-		if enableTls {
+		if !enableTls {
 			overrides["tls.enabled"] = "false"
 		}
 		if persistence {
