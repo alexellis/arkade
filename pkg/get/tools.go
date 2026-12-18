@@ -2439,6 +2439,11 @@ https://github.com/{{.Owner}}/{{.Repo}}/releases/download/{{.Version}}/{{.Name}}
 			Repo:        "nova",
 			Name:        "nova",
 			Description: "Find outdated or deprecated Helm charts running in your cluster.",
+			// Pinned to v3.12.5, transient: v3.13.0 (latest) ships no binaries,
+			// only source archives. Upstream issue FairwindsOps/nova#506
+			// https://github.com/FairwindsOps/nova/issues/506
+			// Unpin once binaries are restored.
+			Version: "v3.12.5",
 			BinaryTemplate: `
 				{{$arch := "amd64"}}
 				{{if eq .Arch "armv7l" -}}
