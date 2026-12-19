@@ -88,6 +88,7 @@ func MakeInstallFirecracker() *cobra.Command {
 		if err != nil {
 			return err
 		}
+		defer os.RemoveAll(tempUnpackPath)
 		fmt.Printf("Unpacking Firecracker to: %s\n", tempUnpackPath)
 		if err := spinWhile("Unpacking Firecracker", func() error {
 			return archive.Untar(f, tempUnpackPath, true, true)
@@ -95,13 +96,13 @@ func MakeInstallFirecracker() *cobra.Command {
 			return err
 		}
 
-		fmt.Printf("Copying Firecracker binaries to: %s\n", installPath)
-		filesToCopy := map[string]string{
+		fmt.Printf("Installing Firecracker binaries to: %s\n", installPath)
+		filesToInstall := map[string]string{
 			fmt.Sprintf("%s/firecracker-%s-%s", tempUnpackPath, version, arch): fmt.Sprintf("%s/firecracker", installPath),
 			fmt.Sprintf("%s/jailer-%s-%s", tempUnpackPath, version, arch):      fmt.Sprintf("%s/jailer", installPath),
 		}
-		for src, dst := range filesToCopy {
-			if _, err := get.CopyFileP(src, dst, readWriteExecuteEveryone); err != nil {
+		for src, dst := range filesToInstall {
+			if _, err := get.AtomicCopyFile(src, dst, readWriteExecuteEveryone); err != nil {
 				return err
 			}
 		}

@@ -93,7 +93,7 @@ func MakeInstallGitLabRunner() *cobra.Command {
 
 		fmt.Printf("Downloaded to: %s\n", outPath)
 
-		if _, err := get.CopyFile(outPath, installPath); err != nil {
+		if _, err := get.AtomicCopyFile(outPath, installPath, 0700); err != nil {
 			log.Fatal(err)
 		}
 

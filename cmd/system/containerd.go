@@ -137,7 +137,7 @@ func MakeInstallContainerd() *cobra.Command {
 		}
 
 		for _, entry := range dir {
-			_, err := get.CopyFile(tempDirName+"/bin/"+entry.Name(), installPath+"/"+entry.Name())
+			_, err := get.AtomicCopyFile(tempDirName+"/bin/"+entry.Name(), installPath+"/"+entry.Name(), 0700)
 			if err != nil {
 				return err
 			}
