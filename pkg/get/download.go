@@ -484,9 +484,55 @@ func CopyFileP(src, dst string, permMode int) (int64, error) {
 	return nBytes, err
 }
 
-// atomicCopyFile copies src to dst atomically by writing to a temporary file
-// in the same directory as dst, then renaming it into place. This avoids
-// truncating a running binary in-place, which would kill or corrupt the process.
+// AtomicCopyFile copies src to dst atomically by writing to a temporary file
+// in the same directory as dst, then renaming it into place. This allows
+// replacing a running binary without opening it for writing. Existing
+// destination symlinks are preserved by replacing their resolved targets.
+// Existing permission bits are retained; new files use permMode. Ownership
+// and ACLs come from the staging file, as with a rename-based installation.
+func AtomicCopyFile(src, dst string, permMode int) (int64, error) {
+	// Resolve parents and final symlinks separately so a first install can
+	// create a missing target file without replacing the symlink itself.
+	for links := 0; ; links++ {
+		parent, name := filepath.Split(dst)
+		if parent == "" {
+			parent = "."
+		}
+		parent, err := filepath.EvalSymlinks(parent)
+		if err != nil {
+			return 0, err
+		}
+		dst = filepath.Join(parent, name)
+		info, err := os.Lstat(dst)
+		if os.IsNotExist(err) {
+			break
+		}
+		if err != nil {
+			return 0, err
+		}
+		if info.Mode()&os.ModeSymlink == 0 {
+			permMode = int(info.Mode().Perm())
+			break
+		}
+		if links == 40 {
+			return 0, fmt.Errorf("too many symbolic links resolving %s", dst)
+		}
+		target, err := os.Readlink(dst)
+		if err != nil {
+			return 0, err
+		}
+		dst = target
+		if !filepath.IsAbs(target) {
+			// Keep .. components until the next parent's symlinks are
+			// resolved, rather than cleaning them away with filepath.Join.
+			dst = parent + string(filepath.Separator) + target
+		}
+	}
+	return atomicCopyFile(src, dst, permMode)
+}
+
+// atomicCopyFile stages src beside dst and renames it into place, replacing
+// the destination directory entry itself, including any symlink there.
 func atomicCopyFile(src, dst string, permMode int) (int64, error) {
 	sourceFileStat, err := os.Stat(src)
 	if err != nil {
@@ -523,9 +569,12 @@ func atomicCopyFile(src, dst string, permMode int) (int64, error) {
 	}
 
 	nBytes, err := io.Copy(tmp, source)
-	tmp.Close()
+	closeErr := tmp.Close()
 	if err != nil {
 		return 0, err
+	}
+	if closeErr != nil {
+		return 0, closeErr
 	}
 
 	if err = os.Rename(tmpName, dst); err != nil {

@@ -146,10 +146,7 @@ func MakeInstallRegistry() *cobra.Command {
 				fmt.Printf("Error creating directory %s, error: %s\n", installPath, err.Error())
 			}
 
-			if _, err := get.CopyFile(fmt.Sprintf("%s/%s", tempDirName, toolName), fmt.Sprintf("%s/%s", installPath, toolName)); err != nil {
-				if strings.Contains(err.Error(), "text file busy") {
-					return fmt.Errorf("stop any running \"%s\" processes, error: %w", toolName, err)
-				}
+			if _, err := get.AtomicCopyFile(fmt.Sprintf("%s/%s", tempDirName, toolName), fmt.Sprintf("%s/%s", installPath, toolName), 0700); err != nil {
 				return err
 			}
 		} else {
